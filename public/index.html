@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeBag — Smart IoT Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #080a12;
+  --s1:       #0f1120;
+  --s2:       #171a2e;
+  --s3:       #1f2340;
+  --border:   #252840;
+  --accent:   #e8429a;
+  --a2:       #7c3aed;
+  --a3:       #06b6d4;
+  --safe:     #10d98a;
+  --warn:     #f59e0b;
+  --danger:   #ef4444;
+  --text:     #eef0fb;
+  --muted:    #6b7099;
+  --font:     'Nunito', sans-serif;
+  --mono:     'DM Mono', monospace;
+  --head:     'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+/* grid bg */
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(232,66,154,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(232,66,154,0.025) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0}
+
+/* HEADER */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;height:58px;
+  background:rgba(8,10,18,0.9);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(10px);
+  position:relative;z-index:50;flex-shrink:0;
+}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-size:1.25rem}
+.logo-box{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--a2));border-radius:9px;display:grid;place-items:center;font-size:17px}
+.logo em{color:var(--accent);font-style:normal}
+.hdr-right{display:flex;align-items:center;gap:14px}
+.online-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.74rem;font-weight:600}
+.online-pill.on{background:rgba(16,217,138,.1);border:1px solid rgba(16,217,138,.25);color:var(--safe)}
+.online-pill.off{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:var(--danger)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.dot.pulse{animation:dotpulse 2s infinite}
+@keyframes dotpulse{0%,100%{box-shadow:0 0 0 0 currentColor}50%{box-shadow:0 0 0 5px transparent}}
+.batt-wrap{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600}
+.batt-shell{width:38px;height:18px;border:2px solid var(--muted);border-radius:3px;padding:2px;position:relative}
+.batt-shell::after{content:'';position:absolute;right:-5px;top:50%;transform:translateY(-50%);width:3px;height:8px;background:var(--muted);border-radius:0 2px 2px 0}
+.batt-fill{height:100%;border-radius:1px;transition:width .8s,background .5s}
+
+/* LAYOUT */
+.app{display:flex;flex:1;overflow:hidden;position:relative;z-index:1}
+
+/* SIDEBAR */
+nav{
+  width:220px;flex-shrink:0;
+  background:var(--s1);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:16px 12px;gap:3px;
+  overflow-y:auto;
+}
+.nav-sec{font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);padding:12px 10px 5px}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 10px;border-radius:10px;
+  font-size:.85rem;font-weight:600;cursor:pointer;
+  color:var(--muted);border:1px solid transparent;
+  transition:all .18s;background:none;width:100%;text-align:left;
+}
+.nav-btn:hover{background:var(--s2);color:var(--text)}
+.nav-btn.active{background:rgba(232,66,154,.12);color:var(--accent);border-color:rgba(232,66,154,.2)}
+.nav-icon{font-size:1rem;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;border-radius:999px;padding:1px 8px;font-size:.65rem;font-weight:700}
+
+.nav-device{
+  margin-top:auto;padding:14px 10px;
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  font-size:.76rem;
+}
+.nav-device .dn{font-family:var(--head);font-weight:700;font-size:.88rem;margin-bottom:3px}
+.nav-device .di{color:var(--muted);margin-bottom:8px;font-size:.72rem}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:5px;font-size:.68rem;font-weight:700}
+.chip-on{background:rgba(16,217,138,.12);color:var(--safe)}
+.chip-off{background:rgba(239,68,68,.12);color:var(--danger)}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px}
+.page{display:none;flex-direction:column;gap:18px;animation:fadein .2s ease}
+.page.active{display:flex}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.pg-title{font-family:var(--head);font-weight:700;font-size:1.45rem}
+.pg-title span{color:var(--accent)}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card-hd{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+
+/* GRID UTILS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* STAT CARD */
+.stat{
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:16px;display:flex;flex-direction:column;gap:6px;
+  transition:transform .2s,border-color .2s;
+}
+.stat:hover{transform:translateY(-2px);border-color:rgba(232,66,154,.3)}
+.stat-icon{font-size:1.3rem}
+.stat-val{font-family:var(--head);font-size:1.7rem;font-weight:800;line-height:1}
+.stat-lbl{font-size:.74rem;color:var(--muted);font-weight:500}
+.stat-sub{font-size:.68rem;font-weight:600}
+
+/* SENSOR BARS */
+.sbars{display:flex;flex-direction:column;gap:11px}
+.sbar-hd{display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:4px}
+.sbar-name{color:var(--muted)}
+.sbar-val{font-weight:700}
+.sbar-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.sbar-fill{height:100%;border-radius:3px;transition:width .9s ease}
+
+/* DEVICE HEALTH */
+.dh-wrap{display:flex;align-items:center;gap:18px}
+.dh-ring{width:84px;height:84px;flex-shrink:0;border-radius:50%;position:relative;display:grid;place-items:center}
+.dh-ring-inner{position:absolute;inset:8px;border-radius:50%;background:var(--s1);display:grid;place-items:center;z-index:1}
+.dh-ring canvas{position:absolute;top:0;left:0}
+.dh-pct{font-family:var(--head);font-weight:800;font-size:1.1rem;z-index:2;position:relative}
+.dh-rows{flex:1}
+.dh-row{display:flex;justify-content:space-between;font-size:.76rem;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.dh-row .k{color:var(--muted)}
+.dh-row .v{font-weight:600;font-family:var(--mono);font-size:.72rem}
+
+/* ALERTS */
+.alert-list{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto}
+.alert-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 12px;border-radius:9px;
+  background:var(--s2);border-left:3px solid var(--accent);
+  font-size:.8rem;
+}
+.alert-item.info{border-left-color:var(--a3)}
+.alert-item.ok{border-left-color:var(--safe)}
+.alert-item.warn{border-left-color:var(--warn)}
+.alert-item.error{border-left-color:var(--danger)}
+.alert-msg{font-weight:600;margin-bottom:2px}
+.alert-time{color:var(--muted);font-size:.7rem}
+
+/* ── GPS ── */
+.coord-box{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.coord-lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.coord-val{font-family:var(--head);font-size:1.2rem;font-weight:700;color:var(--a3)}
+#map-frame-wrap{width:100%;height:400px;background:var(--s2);border-radius:12px;overflow:hidden;position:relative}
+#map-frame-wrap iframe{width:100%;height:100%;border:none}
+.map-badge{position:absolute;bottom:12px;right:12px;background:rgba(8,10,18,.9);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:.76rem;z-index:5}
+.gps-btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:9px;font-weight:700;font-size:.82rem;cursor:pointer;transition:opacity .2s,transform .1s;border:none;text-decoration:none}
+.btn:hover{opacity:.85}.btn:active{transform:scale(.97)}
+.btn-pri{background:linear-gradient(135deg,var(--a3),var(--a2));color:#fff}
+.btn-sec{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff}
+.btn-ghost{background:var(--s2);border:1px solid var(--border);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:6px 12px;font-size:.76rem}
+
+.hist-list{display:flex;flex-direction:column;gap:7px;max-height:200px;overflow-y:auto}
+.hist-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--s2);border-radius:9px;font-size:.78rem}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--a3);flex-shrink:0}
+.hist-coords{font-family:var(--mono);color:var(--a3);font-size:.74rem}
+.hist-time{margin-left:auto;color:var(--muted);font-size:.7rem}
+
+/* ── DISTRESS ── */
+.sos-center{display:flex;flex-direction:column;align-items:center;gap:20px;padding:10px 0}
+.sos-warning{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:12px 20px;font-size:.82rem;color:#fca5a5;text-align:center;max-width:500px}
+.sos-btn-shell{position:relative;width:170px;height:170px;display:grid;place-items:center}
+.sos-ring-anim{position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(239,68,68,.35);animation:sosring 2s infinite}
+.sos-ring-anim:nth-child(2){inset:-30px;animation-delay:.6s;opacity:.5}
+@keyframes sosring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.12);opacity:0}}
+.sos-btn{
+  width:160px;height:160px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #ff6b6b, #dc2626);
+  border:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  color:#fff;font-family:var(--head);font-weight:800;font-size:1.3rem;
+  box-shadow:0 0 50px rgba(239,68,68,.45);
+  transition:transform .1s,box-shadow .2s;
+  position:relative;z-index:1;
+}
+.sos-btn:hover{transform:scale(1.04);box-shadow:0 0 70px rgba(239,68,68,.65)}
+.sos-btn:active{transform:scale(.96)}
+.sos-sub{font-size:.68rem;font-weight:400;font-family:var(--font);opacity:.85}
+.sos-active-banner{
+  background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);
+  border-radius:10px;padding:12px 20px;text-align:center;
+  color:var(--danger);font-weight:700;display:none;width:100%;max-width:500px;
+}
+
+.contacts-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.contact-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:12px;
+  padding:14px;display:flex;align-items:center;gap:12px;
+}
+.cavatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;flex-shrink:0}
+.cinfo h4{font-size:.87rem;font-weight:700;margin-bottom:2px}
+.cinfo p{font-size:.72rem;color:var(--muted)}
+.cactions{margin-left:auto;display:flex;gap:6px}
+.icon-btn{width:30px;height:30px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:.85rem;display:grid;place-items:center;transition:all .18s}
+.icon-btn:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.sos-hist{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto}
+
+/* ── MESSAGES ── */
+.msg-shell{
+  display:grid;grid-template-columns:250px 1fr;
+  height:520px;background:var(--s1);
+  border:1px solid var(--border);border-radius:14px;overflow:hidden;
+}
+.msg-left{border-right:1px solid var(--border);display:flex;flex-direction:column}
+.msg-lhd{padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--head);font-weight:700;font-size:.9rem}
+.msg-search{padding:8px 12px;border-bottom:1px solid var(--border)}
+.msg-search input{
+  width:100%;background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;padding:7px 11px;color:var(--text);font-size:.8rem;
+  font-family:var(--font);outline:none;
+}
+.msg-search input:focus{border-color:var(--accent)}
+.conv-list{flex:1;overflow-y:auto}
+.conv-item{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;cursor:pointer;
+  border-bottom:1px solid rgba(255,255,255,.03);
+  transition:background .15s;
+}
+.conv-item:hover{background:var(--s2)}
+.conv-item.active{background:var(--s2);border-left:2px solid var(--accent)}
+.cav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.78rem;flex-shrink:0}
+.cname{font-size:.82rem;font-weight:700;margin-bottom:2px}
+.cprev{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.cmeta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin-left:auto}
+.ctime{font-size:.64rem;color:var(--muted)}
+.unread{background:var(--accent);color:#fff;border-radius:999px;padding:1px 7px;font-size:.63rem;font-weight:800}
+
+.msg-right{display:flex;flex-direction:column}
+.msg-rhd{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.msg-rhd h3{font-size:.9rem;font-weight:700}
+.msg-rhd p{font-size:.7rem;color:var(--safe)}
+.msg-rhd-acts{margin-left:auto;display:flex;gap:7px}
+.msg-body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg-sys{text-align:center;font-size:.68rem;color:var(--muted);background:var(--s2);padding:3px 12px;border-radius:999px;align-self:center}
+.bubble-wrap{display:flex;gap:8px}
+.bubble-wrap.sent{flex-direction:row-reverse}
+.bav{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.68rem;font-weight:800;flex-shrink:0;align-self:flex-end}
+.bubble{max-width:65%;padding:9px 13px;border-radius:14px;font-size:.82rem;line-height:1.55}
+.bubble.recv{background:var(--s2);border-bottom-left-radius:3px}
+.bubble.sent{background:linear-gradient(135deg,var(--accent),var(--a2));border-bottom-right-radius:3px}
+.btime{font-size:.62rem;color:rgba(255,255,255,.45);margin-top:3px;text-align:right}
+.msg-inp-area{padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:9px;align-items:flex-end}
+.msg-inp{
+  flex:1;background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:9px 13px;color:var(--text);
+  font-family:var(--font);font-size:.84rem;resize:none;
+  outline:none;min-height:40px;max-height:110px;
+  transition:border-color .2s;
+}
+.msg-inp:focus{border-color:var(--accent)}
+.send-btn{
+  width:40px;height:40px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--a2));
+  border:none;cursor:pointer;display:grid;place-items:center;
+  font-size:1rem;color:#fff;transition:opacity .2s;
+}
+.send-btn:hover{opacity:.85}
+
+/* ── LOGS ── */
+.log-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.log-filters{display:flex;gap:7px;flex-wrap:wrap}
+.fbtn{
+  padding:5px 12px;border-radius:7px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--muted);font-size:.74rem;font-weight:600;cursor:pointer;transition:all .18s;
+  font-family:var(--font);
+}
+.fbtn:hover{border-color:var(--a2);color:var(--a2)}
+.fbtn.active{background:rgba(124,58,237,.15);border-color:var(--a2);color:var(--a2)}
+
+.log-wrap{overflow-x:auto;max-height:450px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+th{
+  text-align:left;padding:9px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:.67rem;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--muted);font-weight:700;position:sticky;top:0;background:var(--s1);
+}
+td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.03)}
+tr:hover td{background:rgba(255,255,255,.02)}
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:5px;font-size:.67rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.b-info{background:rgba(6,182,212,.15);color:var(--a3)}
+.b-warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.b-error{background:rgba(239,68,68,.15);color:var(--danger)}
+.b-ok{background:rgba(16,217,138,.15);color:var(--safe)}
+.mono-s{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+
+/* ── SETTINGS ── */
+.sett-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.slbl{font-size:.85rem;font-weight:600}
+.sdesc{font-size:.7rem;color:var(--muted);margin-top:2px}
+.toggle{width:42px;height:22px;border-radius:11px;background:var(--border);border:none;cursor:pointer;position:relative;transition:background .25s;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .25s}
+.toggle.on::after{left:23px}
+.inp{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:7px 11px;color:var(--text);font-size:.8rem;font-family:var(--font);outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--accent)}
+.inp-wide{width:170px}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);z-index:200;display:none;place-items:center}
+.modal-bg.open{display:grid}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:18px;padding:30px;max-width:400px;width:90%;animation:min .22s ease}
+@keyframes min{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h2{font-family:var(--head);font-size:1.15rem;font-weight:700;margin-bottom:8px}
+.modal p{color:var(--muted);font-size:.84rem;margin-bottom:22px;line-height:1.6}
+.modal-btns{display:flex;gap:10px;justify-content:flex-end}
+.mbtn-ghost{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:.84rem;cursor:pointer;font-family:var(--font)}
+
+/* ── TOAST ── */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:400;display:flex;flex-direction:column;gap:9px}
+.toast{
+  background:var(--s1);border:1px solid var(--border);border-radius:11px;
+  padding:12px 16px;display:flex;align-items:center;gap:10px;
+  font-size:.8rem;font-weight:600;min-width:250px;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);animation:tin .25s ease;
+}
+@keyframes tin{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.ok{border-left:3px solid var(--safe)}
+.toast.err{border-left:3px solid var(--danger)}
+.toast.warn{border-left:3px solid var(--warn)}
+.toast.info{border-left:3px solid var(--a3)}
+
+/* ADD CONTACT MODAL FORM */
+.form-row{margin-bottom:12px}
+.form-row label{display:block;font-size:.76rem;color:var(--muted);margin-bottom:5px;font-weight:600}
+.form-row input{width:100%}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Empty state */
+.empty{color:var(--muted);font-size:.82rem;padding:16px 0;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-box">👜</div>
+    Safe<em>Bag</em>
+  </div>
+  <div class="hdr-right">
+    <div class="online-pill off" id="online-pill">
+      <div class="dot" id="online-dot"></div>
+      <span id="online-text">Offline</span>
+    </div>
+    <div class="batt-wrap">
+      <div class="batt-shell">
+        <div class="batt-fill" id="batt-fill" style="width:0%;background:var(--safe)"></div>
+      </div>
+      <span id="batt-pct">--%</span>
+    </div>
+    <div class="chip chip-off" id="ws-chip">WS</div>
+  </div>
+</header>
+
+<div class="app">
+<!-- SIDEBAR -->
+<nav>
+  <div class="nav-sec">Monitor</div>
+  <button class="nav-btn active" data-page="dashboard"><span class="nav-icon">🏠</span>Dashboard</button>
+  <button class="nav-btn" data-page="gps"><span class="nav-icon">📍</span>GPS Location</button>
+  <button class="nav-btn" data-page="distress"><span class="nav-icon">🆘</span>SOS / Distress</button>
+  <button class="nav-btn" data-page="messages"><span class="nav-icon">💬</span>Messages<span class="nav-badge" id="unread-badge" style="display:none">0</span></button>
+  <button class="nav-btn" data-page="logs"><span class="nav-icon">📋</span>System Logs</button>
+  <div class="nav-sec">System</div>
+  <button class="nav-btn" data-page="settings"><span class="nav-icon">⚙️</span>Settings</button>
+
+  <div class="nav-device">
+    <div class="dn" id="nav-devname">ESP32-SafeBag-01</div>
+    <div class="di" id="nav-ip">IP: ---.---.---.---</div>
+    <span class="chip chip-off" id="nav-chip">● Offline</span>
+  </div>
+</nav>
+
+<!-- PAGES -->
+<div class="content">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="page active" id="page-dashboard">
+  <div class="pg-title">Dashboard <span>Overview</span></div>
+
+  <div class="g4" id="stats-row">
+    <div class="stat"><div class="stat-icon">🔗</div><div class="stat-val" id="st-status" style="color:var(--danger)">OFF</div><div class="stat-lbl">Device Status</div><div class="stat-sub" style="color:var(--muted)" id="st-sub">Waiting for ESP32...</div></div>
+    <div class="stat"><div class="stat-icon">🔋</div><div class="stat-val" id="st-battery">--%</div><div class="stat-lbl">Battery Level</div><div class="stat-sub" id="st-bsub" style="color:var(--muted)">Unknown</div></div>
+    <div class="stat"><div class="stat-icon">📡</div><div class="stat-val" id="st-rssi" style="color:var(--a3)">---</div><div class="stat-lbl">WiFi Signal</div><div class="stat-sub" id="st-rssi-sub" style="color:var(--muted)">dBm</div></div>
+    <div class="stat"><div class="stat-icon">🚨</div><div class="stat-val" id="st-sos">0</div><div class="stat-lbl">SOS Alerts Today</div><div class="stat-sub" id="st-sos-sub" style="color:var(--safe)">No emergencies</div></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">📦 Device Health</div>
+      <div class="dh-wrap">
+        <div class="dh-ring">
+          <canvas id="ring-canvas" width="84" height="84"></canvas>
+          <div class="dh-ring-inner"><div class="dh-pct" id="ring-pct">--%</div></div>
+        </div>
+        <div class="dh-rows">
+          <div class="dh-row"><span class="k">Uptime</span><span class="v" id="d-uptime">--:--:--</span></div>
+          <div class="dh-row"><span class="k">IP Address</span><span class="v" id="d-ip">---</span></div>
+          <div class="dh-row"><span class="k">Firmware</span><span class="v" id="d-fw">v1.4.2</span></div>
+          <div class="dh-row"><span class="k">GPS Sats</span><span class="v" id="d-sats">---</span></div>
+          <div class="dh-row"><span class="k">Last Seen</span><span class="v" id="d-seen">---</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd">🌡️ Live Sensors</div>
+      <div class="sbars">
+        <div><div class="sbar-hd"><span class="sbar-name">Temperature</span><span class="sbar-val" id="sv-temp">---°C</span></div><div class="sbar-track"><div class="sbar-fill" id="sf-temp" style="width:0%;background:var(--warn)"></div></div></div>
+        <div><div class="sbar-hd"><span class="sbar-name">Humidity</span><span class="sbar-val" id="sv-hum">---%</span></div><div class="sbar-track"><div class="sbar-fill" id="sf-hum" style="width:0%;background:var(--a3)"></div></div></div>
+        <div><div class="sbar-hd"><span class="sbar-name">Light Level</span><span class="sbar-val" id="sv-light">--- lux</span></div><div class="sbar-track"><div class="sbar-fill" id="sf-light" style="width:0%;background:var(--a2)"></div></div></div>
+        <div><div class="sbar-hd"><span class="sbar-name">Accel (Z-axis)</span><span class="sbar-val" id="sv-accel">--- m/s²</span></div><div class="sbar-track"><div class="sbar-fill" id="sf-accel" style="width:50%;background:var(--safe)"></div></div></div>
+        <div><div class="sbar-hd"><span class="sbar-name">GPS Fix Quality</span><span class="sbar-val" id="sv-gps">--- sats</span></div><div class="sbar-track"><div class="sbar-fill" id="sf-gps" style="width:0%;background:var(--safe)"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🔔 Recent Events</div>
+    <div class="alert-list" id="dash-alerts">
+      <div class="empty">Waiting for device connection...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ GPS ═══ -->
+<div class="page" id="page-gps">
+  <div class="pg-title">📍 GPS <span>Location</span></div>
+
+  <div class="g3">
+    <div class="coord-box"><div class="coord-lbl">Latitude</div><div class="coord-val" id="g-lat">---.----°</div></div>
+    <div class="coord-box"><div class="coord-lbl">Longitude</div><div class="coord-val" id="g-lng">---.----°</div></div>
+    <div class="coord-box"><div class="coord-lbl">GPS Satellites</div><div class="coord-val" id="g-sats" style="color:var(--safe)">---</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">🗺️ Live Map</div>
+    <div id="map-frame-wrap">
+      <iframe id="map-iframe" src="about:blank" allowfullscreen></iframe>
+      <div class="map-badge">
+        <div style="font-size:.68rem;color:var(--muted);margin-bottom:3px">Current Location</div>
+        <div style="font-weight:700;font-size:.8rem" id="map-badge-txt">Waiting for GPS...</div>
+      </div>
+    </div>
+    <div class="gps-btns" style="margin-top:14px">
+      <a id="btn-gmaps" href="#" target="_blank" class="btn btn-pri">🗺️ Google Maps</a>
+      <a id="btn-osm"   href="#" target="_blank" class="btn btn-sec">🌍 OpenStreetMap</a>
+      <button class="btn btn-ghost" onclick="refreshGPS()">🔄 Refresh</button>
+      <button class="btn btn-ghost" onclick="copyCoords()">📋 Copy Coords</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">📜 Location History</div>
+    <div class="hist-list" id="hist-list"><div class="empty">No location history yet</div></div>
+  </div>
+</div>
+
+<!-- ═══ DISTRESS ═══ -->
+<div class="page" id="page-distress">
+  <div class="pg-title">🆘 SOS / <span>Distress</span></div>
+
+  <div class="sos-warning">⚠️ Press SOS only in a real emergency. This immediately alerts all saved contacts with your GPS location.</div>
+  <div class="sos-active-banner" id="sos-banner">🆘 SOS ACTIVE — Alert sent to all contacts! <button class="btn btn-sm btn-ghost" onclick="cancelSOS()" style="margin-left:10px">Cancel Alert</button></div>
+
+  <div class="sos-center">
+    <div class="sos-btn-shell">
+      <div class="sos-ring-anim"></div>
+      <div class="sos-ring-anim"></div>
+      <button class="sos-btn" id="sos-main-btn" onclick="openSOSModal()">
+        🆘 <span>SOS</span>
+        <span class="sos-sub">Tap to activate</span>
+      </button>
+    </div>
+    <div style="font-size:.78rem;color:var(--muted);text-align:center">Sends GPS location + alert to all 3 emergency contacts</div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-hd">📞 Emergency Contacts</div>
+      <div class="contacts-grid" id="contacts-grid"></div>
+      <button class="btn btn-ghost" style="margin-top:12px;width:100%;justify-content:center" onclick="openAddContact()">＋ Add Emergency Contact</button>
+    </div>
+    <div class="card">
+      <div class="card-hd">📜 SOS History</div>
+      <div class="sos-hist" id="sos-hist"><div class="empty">No SOS events recorded ✅</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MESSAGES ═══ -->
+<div class="page" id="page-messages">
+  <div class="pg-title">💬 <span>Messages</span></div>
+  <div class="msg-shell">
+    <div class="msg-left">
+      <div class="msg-lhd">Conversations</div>
+      <div class="msg-search"><input type="text" placeholder="🔍 Search..." oninput="filterConvs(this.value)"></div>
+      <div class="conv-list" id="conv-list"></div>
+    </div>
+    <div class="msg-right">
+      <div class="msg-rhd">
+        <div class="cav" id="chat-avatar" style="background:rgba(232,66,154,.2);color:var(--accent)">?</div>
+        <div>
+          <h3 id="chat-name">Select a conversation</h3>
+          <p id="chat-status">---</p>
+        </div>
+        <div class="msg-rhd-acts">
+          <button class="icon-btn" title="Share location" onclick="shareLocation()">📍</button>
+          <button class="icon-btn" title="Send SOS" onclick="navigate('distress')">🆘</button>
+        </div>
+      </div>
+      <div class="msg-body" id="msg-body">
+        <div class="empty" style="margin:auto">Select a conversation to start messaging</div>
+      </div>
+      <div class="msg-inp-area">
+        <textarea class="msg-inp" id="msg-inp" placeholder="Type a message..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+          oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+        <button class="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LOGS ═══ -->
+<div class="page" id="page-logs">
+  <div class="pg-title">📋 System <span>Logs</span></div>
+  <div class="card">
+    <div class="log-toolbar">
+      <div class="log-filters">
+        <button class="fbtn active" onclick="filterLogs('all',this)">All</button>
+        <button class="fbtn" onclick="filterLogs('info',this)">Info</button>
+        <button class="fbtn" onclick="filterLogs('warn',this)">Warning</button>
+        <button class="fbtn" onclick="filterLogs('error',this)">Error</button>
+        <button class="fbtn" onclick="filterLogs('ok',this)">OK</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="exportLogs()">⬇ Export</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearLogs()">🗑 Clear</button>
+      </div>
+    </div>
+    <div class="log-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Time</th><th>Level</th><th>Module</th><th>Message</th></tr></thead>
+        <tbody id="log-body"></tbody>
+      </table>
+      <div class="empty" id="log-empty" style="display:none">No logs to show</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS ═══ -->
+<div class="page" id="page-settings">
+  <div class="pg-title">⚙️ <span>Settings</span></div>
+  <div class="sett-grid">
+    <div class="card">
+      <div class="card-hd">🔧 Device Config</div>
+      <div class="srow"><div><div class="slbl">Device Name</div><div class="sdesc">Label shown on dashboard</div></div><input class="inp inp-wide" id="s-devname" value="ESP32-SafeBag-01"></div>
+      <div class="srow"><div><div class="slbl">Server Port</div><div class="sdesc">Port this server listens on</div></div><input class="inp" style="width:80px" id="s-port" value="3000" type="number"></div>
+      <div class="srow"><div><div class="slbl">Poll Interval (s)</div><div class="sdesc">How often ESP32 sends data</div></div><input class="inp" style="width:80px" id="s-poll" value="5" type="number"></div>
+      <div style="margin-top:14px;display:flex;gap:8px">
+        <button class="btn btn-pri" onclick="saveSettings()">💾 Save</button>
+        <button class="btn btn-ghost" onclick="testPing()">🔌 Test Connection</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd">🔔 Notifications</div>
+      <div class="srow"><div><div class="slbl">SOS Alerts</div><div class="sdesc">Alert when distress is triggered</div></div><button class="toggle on" id="t-sos" onclick="this.classList.toggle('on')"></button></div>
+      <div class="srow"><div><div class="slbl">Battery Low Alert</div><div class="sdesc">Alert when battery &lt; 20%</div></div><button class="toggle on" id="t-batt" onclick="this.classList.toggle('on')"></button></div>
+      <div class="srow"><div><div class="slbl">GPS Zone Exit</div><div class="sdesc">Alert when leaving safe zone</div></div><button class="toggle" id="t-gps" onclick="this.classList.toggle('on')"></button></div>
+      <div class="srow"><div><div class="slbl">Motion Alert</div><div class="sdesc">Alert on unusual bag movement</div></div><button class="toggle on" id="t-motion" onclick="this.classList.toggle('on')"></button></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">👤 Emergency Contacts</div>
+      <div id="sett-contacts"></div>
+      <div style="margin-top:12px"><button class="btn btn-ghost" onclick="openAddContact()">＋ Add Contact</button></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">ℹ️ ESP32 Integration</div>
+      <div style="font-size:.8rem;line-height:1.8;color:var(--muted)">
+        <p><strong style="color:var(--text)">ESP32 POST endpoint:</strong></p>
+        <code style="background:var(--s2);padding:4px 8px;border-radius:5px;font-family:var(--mono);font-size:.75rem;display:block;margin:6px 0;color:var(--a3)">POST http://&lt;YOUR_PC_IP&gt;:3000/api/esp32/data</code>
+        <p><strong style="color:var(--text)">Commands poll endpoint:</strong></p>
+        <code style="background:var(--s2);padding:4px 8px;border-radius:5px;font-family:var(--mono);font-size:.75rem;display:block;margin:6px 0;color:var(--a3)">GET  http://&lt;YOUR_PC_IP&gt;:3000/api/esp32/commands</code>
+        <p style="margin-top:8px">Find your PC IP: run <code style="background:var(--s2);padding:2px 6px;border-radius:4px;font-family:var(--mono)">ipconfig</code> (Windows) or <code style="background:var(--s2);padding:2px 6px;border-radius:4px;font-family:var(--mono)">ifconfig</code> (Mac/Linux)</p>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn btn-ghost btn-sm" onclick="copyESP32Endpoint()">📋 Copy Endpoint URL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+</div><!-- /app -->
+
+<!-- SOS Modal -->
+<div class="modal-bg" id="sos-modal">
+  <div class="modal">
+    <h2>🆘 Confirm SOS Alert</h2>
+    <p>This will immediately send your current GPS coordinates and an emergency alert to all saved contacts. Only use in a real emergency. Are you sure?</p>
+    <div class="modal-btns">
+      <button class="mbtn-ghost" onclick="closeModal('sos-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmSOS()">🆘 Send SOS Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Contact Modal -->
+<div class="modal-bg" id="contact-modal">
+  <div class="modal">
+    <h2>➕ Add Emergency Contact</h2>
+    <div class="form-row"><label>Full Name</label><input class="inp" id="nc-name" placeholder="e.g. Mom" style="width:100%"></div>
+    <div class="form-row"><label>Phone Number</label><input class="inp" id="nc-phone" placeholder="+91 98765 43210" style="width:100%"></div>
+    <div class="modal-btns">
+      <button class="mbtn-ghost" onclick="closeModal('contact-modal')">Cancel</button>
+      <button class="btn btn-pri" onclick="addContact()">Add Contact</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+const API = ''; // same origin (server serves this file)
+let state = {
+  deviceState: { online: false, battery: 0, lat: 0, lng: 0 },
+  contacts: [], messages: [], logs: [], locationHistory: [], sosHistory: [], settings: {}
+};
+let activeConvId = null;
+let logFilter = 'all';
+let sosCount = 0;
+let ws = null;
+
+// ════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-btn[data-page]').forEach(btn => {
+  btn.addEventListener('click', () => navigate(btn.dataset.page));
+});
+
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`.nav-btn[data-page="${page}"]`).classList.add('active');
+  if (page === 'messages' && activeConvId) loadMessages(activeConvId);
+  if (page === 'logs') renderLogs();
+  if (page === 'gps') updateMap(state.deviceState.lat, state.deviceState.lng);
+}
+
+// ════════════════════════════════════════════════════════
+//  WEBSOCKET — live updates
+// ════════════════════════════════════════════════════════
+function connectWS() {
+  const wsUrl = `ws://${location.host}`;
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    document.getElementById('ws-chip').className = 'chip chip-on';
+    document.getElementById('ws-chip').textContent = 'WS ●';
+  };
+  ws.onclose = () => {
+    document.getElementById('ws-chip').className = 'chip chip-off';
+    document.getElementById('ws-chip').textContent = 'WS';
+    setTimeout(connectWS, 3000); // auto-reconnect
+  };
+  ws.onmessage = (e) => {
+    const { event, data } = JSON.parse(e.data);
+    switch(event) {
+      case 'init':
+        state = data;
+        applyFullState();
+        break;
+      case 'state_update':
+        state.deviceState = data;
+        applyDeviceState();
+        break;
+      case 'device_offline':
+        state.deviceState.online = false;
+        applyDeviceState();
+        toast('ESP32 went offline', 'err');
+        break;
+      case 'log':
+        state.logs.unshift(data);
+        renderLogs();
+        addDashAlert(data);
+        break;
+      case 'new_message':
+        state.messages.push(data);
+        renderConvList();
+        if (data.convId === activeConvId) appendMessage(data);
+        if (data.from === 'contact') {
+          updateUnreadBadge();
+          const c = state.contacts.find(x => x.id === data.convId);
+          toast(`New message from ${c ? c.name : 'contact'}`, 'info');
+        }
+        break;
+      case 'contacts_update':
+        state.contacts = data;
+        renderContacts();
+        renderConvList();
+        renderSettingsContacts();
+        break;
+      case 'sos_triggered':
+        state.sosHistory.unshift(data);
+        sosCount++;
+        document.getElementById('st-sos').textContent = sosCount;
+        document.getElementById('sos-banner').style.display = 'block';
+        renderSOSHistory();
+        toast('🆘 SOS Alert triggered!', 'err');
+        break;
+      case 'sos_cancelled':
+        document.getElementById('sos-banner').style.display = 'none';
+        toast('SOS alert cancelled', 'warn');
+        break;
+      case 'logs_cleared':
+        state.logs = [];
+        renderLogs();
+        break;
+      case 'messages_read':
+        state.messages.forEach(m => { if(m.convId===data.convId) m.read=true; });
+        updateUnreadBadge();
+        renderConvList();
+        break;
+    }
+  };
+}
+
+// ════════════════════════════════════════════════════════
+//  APPLY STATE
+// ════════════════════════════════════════════════════════
+function applyFullState() {
+  applyDeviceState();
+  renderConvList();
+  renderContacts();
+  renderSOSHistory();
+  renderLocationHistory();
+  renderLogs();
+  renderSettingsContacts();
+  loadSettings();
+  updateUnreadBadge();
+}
+
+function applyDeviceState() {
+  const d = state.deviceState;
+
+  // Header
+  const pill = document.getElementById('online-pill');
+  const dot  = document.getElementById('online-dot');
+  pill.className = 'online-pill ' + (d.online ? 'on' : 'off');
+  document.getElementById('online-text').textContent = d.online ? 'Online' : 'Offline';
+  dot.className = 'dot' + (d.online ? ' pulse' : '');
+
+  // Battery
+  const bp = d.battery || 0;
+  document.getElementById('batt-fill').style.width = bp + '%';
+  document.getElementById('batt-fill').style.background = bp > 50 ? 'var(--safe)' : bp > 20 ? 'var(--warn)' : 'var(--danger)';
+  document.getElementById('batt-pct').textContent = bp + '%';
+
+  // Sidebar
+  const nav_chip = document.getElementById('nav-chip');
+  nav_chip.className = 'chip ' + (d.online ? 'chip-on' : 'chip-off');
+  nav_chip.textContent = d.online ? '● Online' : '● Offline';
+  document.getElementById('nav-ip').textContent = 'IP: ' + (d.ip || '---');
+  document.getElementById('nav-devname').textContent = state.settings.deviceName || 'ESP32-SafeBag-01';
+
+  // Dashboard stats
+  document.getElementById('st-status').textContent = d.online ? 'ON' : 'OFF';
+  document.getElementById('st-status').style.color = d.online ? 'var(--safe)' : 'var(--danger)';
+  document.getElementById('st-sub').textContent = d.online ? `Connected · ${d.ip}` : 'Waiting for ESP32...';
+  document.getElementById('st-battery').textContent = bp + '%';
+  document.getElementById('st-battery').style.color = bp > 50 ? 'var(--safe)' : bp > 20 ? 'var(--warn)' : 'var(--danger)';
+  document.getElementById('st-bsub').textContent = bp > 50 ? 'Good level' : bp > 20 ? 'Getting low' : '⚠️ Critically low!';
+  document.getElementById('st-rssi').textContent = d.wifiRSSI || '---';
+  document.getElementById('st-rssi-sub').textContent = d.wifiRSSI ? (d.wifiRSSI > -60 ? 'Good signal' : d.wifiRSSI > -75 ? 'Fair signal' : 'Weak signal') : '---';
+
+  // Device health card
+  const sec = d.uptimeS || 0;
+  document.getElementById('d-uptime').textContent = `${fz(Math.floor(sec/3600))}:${fz(Math.floor((sec%3600)/60))}:${fz(sec%60)}`;
+  document.getElementById('d-ip').textContent  = d.ip || '---';
+  document.getElementById('d-sats').textContent = d.gpsSats !== undefined ? d.gpsSats + ' satellites' : '---';
+  document.getElementById('d-seen').textContent = d.lastSeen ? timeAgo(d.lastSeen) : '---';
+
+  // Ring
+  drawRing(bp);
+  document.getElementById('ring-pct').textContent = bp + '%';
+
+  // Sensors
+  if (d.temp !== undefined && d.temp !== 0) {
+    document.getElementById('sv-temp').textContent = d.temp + '°C';
+    document.getElementById('sf-temp').style.width = Math.min(d.temp / 50 * 100, 100) + '%';
+  }
+  if (d.humidity !== undefined && d.humidity !== 0) {
+    document.getElementById('sv-hum').textContent = d.humidity + '%';
+    document.getElementById('sf-hum').style.width = d.humidity + '%';
+  }
+  if (d.light !== undefined && d.light !== 0) {
+    document.getElementById('sv-light').textContent = d.light + ' lux';
+    document.getElementById('sf-light').style.width = Math.min(d.light / 1000 * 100, 100) + '%';
+  }
+  if (d.accelZ !== undefined) {
+    document.getElementById('sv-accel').textContent = d.accelZ.toFixed(2) + ' m/s²';
+    document.getElementById('sf-accel').style.width = Math.min(Math.abs(d.accelZ) / 20 * 100, 100) + '%';
+  }
+  if (d.gpsSats !== undefined) {
+    document.getElementById('sv-gps').textContent = d.gpsSats + ' satellites';
+    document.getElementById('sf-gps').style.width = Math.min(d.gpsSats / 12 * 100, 100) + '%';
+  }
+
+  // GPS page
+  if (d.lat && d.lng) {
+    document.getElementById('g-lat').textContent = d.lat.toFixed(6) + '°N';
+    document.getElementById('g-lng').textContent = d.lng.toFixed(6) + '°E';
+    document.getElementById('g-sats').textContent = (d.gpsSats || 0) + ' satellites';
+    updateMap(d.lat, d.lng);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  BATTERY RING CANVAS
+// ════════════════════════════════════════════════════════
+function drawRing(pct) {
+  const canvas = document.getElementById('ring-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 42, cy = 42, r = 36, lw = 7;
+  ctx.clearRect(0, 0, 84, 84);
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = lw; ctx.stroke();
+  const color = pct > 50 ? '#10d98a' : pct > 20 ? '#f59e0b' : '#ef4444';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * pct / 100));
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.stroke();
+}
+
+// ════════════════════════════════════════════════════════
+//  MAP
+// ════════════════════════════════════════════════════════
+let mapLat = 0, mapLng = 0;
+function updateMap(lat, lng) {
+  if (!lat || !lng) return;
+  mapLat = lat; mapLng = lng;
+  const margin = 0.008;
+  const src = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-margin}%2C${lat-margin}%2C${lng+margin}%2C${lat+margin}&layer=mapnik&marker=${lat}%2C${lng}`;
+  document.getElementById('map-iframe').src = src;
+  document.getElementById('map-badge-txt').textContent = `${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+  document.getElementById('btn-gmaps').href = `https://www.google.com/maps?q=${lat},${lng}`;
+  document.getElementById('btn-osm').href   = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}&zoom=16`;
+}
+
+function refreshGPS() {
+  toast('Refreshing GPS data...', 'info');
+  fetch(API + '/api/device').then(r => r.json()).then(d => {
+    state.deviceState = d;
+    applyDeviceState();
+    renderLocationHistory();
+    toast('GPS refreshed!', 'ok');
+  });
+}
+
+function copyCoords() {
+  if (!mapLat || !mapLng) return toast('No GPS data yet', 'warn');
+  navigator.clipboard.writeText(`${mapLat.toFixed(6)}, ${mapLng.toFixed(6)}`);
+  toast('Coordinates copied!', 'ok');
+}
+
+function renderLocationHistory() {
+  const el = document.getElementById('hist-list');
+  const hist = state.locationHistory || [];
+  if (!hist.length) { el.innerHTML = '<div class="empty">No location history yet</div>'; return; }
+  el.innerHTML = hist.slice(0, 20).map((h, i) => `
+    <div class="hist-item">
+      <div class="hist-dot" style="background:${i===0?'var(--a3)':i<5?'var(--a2)':'var(--muted)'}"></div>
+      <div>
+        <div class="hist-coords">${h.lat.toFixed(6)}°N, ${h.lng.toFixed(6)}°E</div>
+        <div style="font-size:.68rem;color:var(--muted)">${h.label || 'GPS Point'}</div>
+      </div>
+      <a href="https://www.google.com/maps?q=${h.lat},${h.lng}" target="_blank" class="btn btn-ghost btn-sm" style="margin-left:auto">Open</a>
+      <div class="hist-time">${timeAgo(h.time)}</div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  DASHBOARD ALERTS
+// ════════════════════════════════════════════════════════
+function addDashAlert(log) {
+  const el = document.getElementById('dash-alerts');
+  const empty = el.querySelector('.empty');
+  if (empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = `alert-item ${log.level}`;
+  div.innerHTML = `<div><div class="alert-msg">[${log.module}] ${log.msg}</div><div class="alert-time">${fmtTime(log.time)}</div></div>`;
+  el.prepend(div);
+  while (el.children.length > 8) el.lastChild.remove();
+}
+
+// ════════════════════════════════════════════════════════
+//  SOS
+// ════════════════════════════════════════════════════════
+function openSOSModal() { document.getElementById('sos-modal').classList.add('open'); }
+function confirmSOS() {
+  closeModal('sos-modal');
+  fetch(API + '/api/sos', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ reason: 'Dashboard SOS button pressed' }) })
+    .then(r => r.json()).then(() => toast('🆘 SOS sent to all contacts!', 'err'));
+}
+function cancelSOS() {
+  fetch(API + '/api/sos/cancel', { method:'POST' }).then(() => {
+    document.getElementById('sos-banner').style.display = 'none';
+  });
+}
+
+function renderSOSHistory() {
+  const el = document.getElementById('sos-hist');
+  const hist = state.sosHistory || [];
+  if (!hist.length) { el.innerHTML = '<div class="empty">No SOS events recorded ✅</div>'; return; }
+  el.innerHTML = hist.map(h => `
+    <div class="alert-item error">
+      <div>
+        <div class="alert-msg">🆘 ${h.reason}</div>
+        <div class="alert-time">${fmtTime(h.time)} · ${h.lat?.toFixed(4)}°N, ${h.lng?.toFixed(4)}°E</div>
+      </div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  CONTACTS
+// ════════════════════════════════════════════════════════
+const COLOR_MAP = {
+  pink:   { bg:'rgba(232,66,154,.18)', fg:'var(--accent)' },
+  cyan:   { bg:'rgba(6,182,212,.18)',  fg:'var(--a3)' },
+  purple: { bg:'rgba(124,58,237,.18)', fg:'var(--a2)' },
+  green:  { bg:'rgba(16,217,138,.18)', fg:'var(--safe)' },
+};
+
+function cStyle(c) { return COLOR_MAP[c] || COLOR_MAP.pink; }
+
+function renderContacts() {
+  const grid = document.getElementById('contacts-grid');
+  grid.innerHTML = state.contacts.map(c => {
+    const s = cStyle(c.color);
+    return `<div class="contact-card">
+      <div class="cavatar" style="background:${s.bg};color:${s.fg}">${c.initial}</div>
+      <div class="cinfo"><h4>${c.name}</h4><p>${c.phone}</p></div>
+      <div class="cactions">
+        <button class="icon-btn" onclick="navigate('messages');setTimeout(()=>openConv('${c.id}'),100)" title="Message">💬</button>
+        <button class="icon-btn" onclick="deleteContact('${c.id}')" title="Delete">🗑</button>
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">No contacts added yet</div>';
+}
+
+function renderSettingsContacts() {
+  const el = document.getElementById('sett-contacts');
+  el.innerHTML = state.contacts.map(c => `
+    <div class="srow">
+      <div><div class="slbl">${c.name}</div><div class="sdesc">${c.phone}</div></div>
+      <div style="display:flex;gap:7px">
+        <input class="inp" value="${c.phone}" style="width:160px" onchange="updateContactPhone('${c.id}',this.value)">
+        <button class="icon-btn" onclick="deleteContact('${c.id}')">🗑</button>
+      </div>
+    </div>`).join('') || '<div class="empty" style="padding:10px 0">No contacts</div>';
+}
+
+function openAddContact() { document.getElementById('contact-modal').classList.add('open'); }
+function addContact() {
+  const name  = document.getElementById('nc-name').value.trim();
+  const phone = document.getElementById('nc-phone').value.trim();
+  if (!name || !phone) return toast('Please fill in all fields', 'warn');
+  fetch(API + '/api/contacts', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ name, phone, color:'pink', initial: name[0].toUpperCase() }) })
+    .then(r => r.json()).then(() => {
+      closeModal('contact-modal');
+      document.getElementById('nc-name').value = '';
+      document.getElementById('nc-phone').value = '';
+      toast(`${name} added as emergency contact`, 'ok');
+    });
+}
+
+function deleteContact(id) {
+  if (!confirm('Remove this contact?')) return;
+  fetch(API + '/api/contacts/' + id, { method:'DELETE' }).then(() => toast('Contact removed', 'warn'));
+}
+
+function updateContactPhone(id, phone) {
+  fetch(API + '/api/contacts/' + id, { method:'PUT', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ phone }) });
+}
+
+// ════════════════════════════════════════════════════════
+//  MESSAGES
+// ════════════════════════════════════════════════════════
+function renderConvList(filter='') {
+  const el = document.getElementById('conv-list');
+  const contacts = state.contacts.filter(c => !filter || c.name.toLowerCase().includes(filter.toLowerCase()));
+  el.innerHTML = contacts.map(c => {
+    const s = cStyle(c.color);
+    const msgs = state.messages.filter(m => m.convId === c.id);
+    const last = msgs[msgs.length - 1];
+    const unread = msgs.filter(m => !m.read && m.from === 'contact').length;
+    return `<div class="conv-item${activeConvId===c.id?' active':''}" onclick="openConv('${c.id}')">
+      <div class="cav" style="background:${s.bg};color:${s.fg}">${c.initial}</div>
+      <div style="flex:1;min-width:0">
+        <div class="cname">${c.name}</div>
+        <div class="cprev">${last ? last.text : 'No messages yet'}</div>
+      </div>
+      <div class="cmeta">
+        <div class="ctime">${last ? fmtTime(last.time) : ''}</div>
+        ${unread ? `<div class="unread">${unread}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div class="empty">No contacts</div>';
+}
+
+function filterConvs(val) { renderConvList(val); }
+
+function openConv(convId) {
+  activeConvId = convId;
+  renderConvList();
+  loadMessages(convId);
+}
+
+function loadMessages(convId) {
+  const contact = state.contacts.find(c => c.id === convId);
+  if (!contact) return;
+  const s = cStyle(contact.color);
+  const avatar = document.getElementById('chat-avatar');
+  avatar.textContent = contact.initial;
+  avatar.style.background = s.bg;
+  avatar.style.color = s.fg;
+  document.getElementById('chat-name').textContent = contact.name;
+  document.getElementById('chat-status').textContent = '● Active';
+
+  fetch(API + '/api/messages/' + convId).then(r => r.json()).then(msgs => {
+    state.messages = state.messages.filter(m => m.convId !== convId);
+    state.messages.push(...msgs);
+    const body = document.getElementById('msg-body');
+    body.innerHTML = '<div class="msg-sys">Today</div>';
+    msgs.forEach(m => appendMessage(m, false));
+    body.scrollTop = body.scrollHeight;
+    updateUnreadBadge();
+  });
+}
+
+function appendMessage(msg, scroll=true) {
+  const body = document.getElementById('msg-body');
+  if (!activeConvId || msg.convId !== activeConvId) return;
+  const contact = state.contacts.find(c => c.id === msg.convId);
+  const s = cStyle(contact?.color || 'pink');
+  const isSent = msg.from === 'user';
+  const div = document.createElement('div');
+  div.className = 'bubble-wrap' + (isSent ? ' sent' : '');
+  div.innerHTML = `
+    <div class="bav" style="background:${isSent ? 'rgba(124,58,237,.2)' : s.bg};color:${isSent ? 'var(--a2)' : s.fg}">${isSent ? 'Me' : (contact?.initial || '?')}</div>
+    <div>
+      <div class="bubble ${isSent ? 'sent' : 'recv'}">${escHtml(msg.text)}</div>
+      <div class="btime">${fmtTime(msg.time)}${isSent ? ' ✓✓' : ''}</div>
+    </div>`;
+  body.appendChild(div);
+  if (scroll) body.scrollTop = body.scrollHeight;
+}
+
+function sendMessage() {
+  const inp = document.getElementById('msg-inp');
+  const text = inp.value.trim();
+  if (!text || !activeConvId) return;
+  inp.value = ''; inp.style.height = 'auto';
+  fetch(API + '/api/messages', { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ convId: activeConvId, text }) })
+    .then(r => r.json()).then(msg => { state.messages.push(msg); renderConvList(); });
+}
+
+function shareLocation() {
+  if (!mapLat || !mapLng) return toast('No GPS data available', 'warn');
+  const text = `📍 My current location: https://www.google.com/maps?q=${mapLat},${mapLng}`;
+  document.getElementById('msg-inp').value = text;
+  toast('Location added to message — press Send!', 'info');
+}
+
+function updateUnreadBadge() {
+  const total = state.messages.filter(m => !m.read && m.from === 'contact').length;
+  const badge = document.getElementById('unread-badge');
+  badge.textContent = total;
+  badge.style.display = total ? 'inline' : 'none';
+}
+
+// ════════════════════════════════════════════════════════
+//  LOGS
+// ════════════════════════════════════════════════════════
+function renderLogs() {
+  const tbody = document.getElementById('log-body');
+  const logs  = logFilter === 'all' ? state.logs : state.logs.filter(l => l.level === logFilter);
+  document.getElementById('log-empty').style.display = logs.length ? 'none' : 'block';
+  tbody.innerHTML = logs.map((l, i) => `
+    <tr>
+      <td class="mono-s">${String(i+1).padStart(3,'0')}</td>
+      <td class="mono-s">${fmtTime(l.time)}</td>
+      <td><span class="badge b-${l.level}">${l.level}</span></td>
+      <td style="color:var(--a2);font-size:.76rem;font-weight:600">${escHtml(l.module)}</td>
+      <td>${escHtml(l.msg)}</td>
+    </tr>`).join('');
+}
+
+function filterLogs(type, btn) {
+  logFilter = type;
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLogs();
+}
+
+function clearLogs() {
+  if (!confirm('Clear all logs?')) return;
+  fetch(API + '/api/logs', { method:'DELETE' }).then(() => toast('Logs cleared', 'warn'));
+}
+
+function exportLogs() {
+  const lines = state.logs.map(l => `[${l.time}] [${l.level.toUpperCase()}] [${l.module}] ${l.msg}`).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/plain,' + encodeURIComponent(lines);
+  a.download = 'safebag-logs.txt';
+  a.click();
+  toast('Logs exported!', 'ok');
+}
+
+// ════════════════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════════════════
+function loadSettings() {
+  const s = state.settings;
+  if (s.deviceName)    document.getElementById('s-devname').value = s.deviceName;
+  if (s.pollInterval)  document.getElementById('s-poll').value    = s.pollInterval;
+  if (s.notifySOS     !== undefined) document.getElementById('t-sos').classList.toggle('on', s.notifySOS);
+  if (s.notifyBattery !== undefined) document.getElementById('t-batt').classList.toggle('on', s.notifyBattery);
+  if (s.notifyGPS     !== undefined) document.getElementById('t-gps').classList.toggle('on', s.notifyGPS);
+  if (s.notifyMotion  !== undefined) document.getElementById('t-motion').classList.toggle('on', s.notifyMotion);
+}
+
+function saveSettings() {
+  const payload = {
+    deviceName:    document.getElementById('s-devname').value,
+    pollInterval:  parseInt(document.getElementById('s-poll').value),
+    notifySOS:     document.getElementById('t-sos').classList.contains('on'),
+    notifyBattery: document.getElementById('t-batt').classList.contains('on'),
+    notifyGPS:     document.getElementById('t-gps').classList.contains('on'),
+    notifyMotion:  document.getElementById('t-motion').classList.contains('on'),
+  };
+  fetch(API + '/api/settings', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) })
+    .then(() => toast('Settings saved!', 'ok'));
+}
+
+function testPing() {
+  toast('Testing connection...', 'info');
+  fetch(API + '/api/ping').then(r => r.json()).then(d => {
+    if (d.ok) toast('✅ Server is running!', 'ok');
+  }).catch(() => toast('❌ Cannot reach server', 'err'));
+}
+
+function copyESP32Endpoint() {
+  const url = `http://${location.hostname}:${location.port || 3000}/api/esp32/data`;
+  navigator.clipboard.writeText(url);
+  toast('Endpoint URL copied!', 'ok');
+}
+
+// ════════════════════════════════════════════════════════
+//  MODALS / TOASTS / UTILS
+// ════════════════════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-bg').forEach(bg => bg.addEventListener('click', e => { if(e.target===bg) bg.classList.remove('open'); }));
+
+function toast(msg, type='ok') {
+  const tc = document.getElementById('toasts');
+  const t  = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icons = { ok:'✅', err:'🆘', warn:'⚠️', info:'ℹ️' };
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(() => t.style.opacity='0', 3200);
+  setTimeout(() => t.remove(), 3600);
+}
+
+function fz(n) { return String(n).padStart(2,'0'); }
+function fmtTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+}
+function timeAgo(iso) {
+  if (!iso) return '---';
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 10)  return 'just now';
+  if (diff < 60)  return `${Math.floor(diff)}s ago`;
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  return `${Math.floor(diff/3600)}h ago`;
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════════════════
+connectWS();
+drawRing(0);
+
+// Periodically refresh timeAgo fields
+setInterval(() => {
+  document.getElementById('d-seen').textContent = state.deviceState.lastSeen ? timeAgo(state.deviceState.lastSeen) : '---';
+}, 10000);
+</script>
+</body>
+</html>
